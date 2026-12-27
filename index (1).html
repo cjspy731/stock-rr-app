@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>주식손익비 올인원 매니저 제작자: 함광규</title>
+<style>
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    background: #0b1020;
+    color: #eef2ff;
+    padding: 20px;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 20px; }
+  .sub { color: #9aa7c7; font-size: 13px; margin-bottom: 16px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab-btn {
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 1px solid #273459;
+    background: #131a2e;
+    color: #eef2ff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #4f7cff; border-color: #4f7cff; color: #fff; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .feed {
+    background: #131a2e;
+    border: 1px solid #273459;
+    border-radius: 12px;
+    padding: 16px;
+    min-height: 220px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .msg-item {
+    background: #0b1020;
+    border: 1px solid #273459;
+    border-radius: 8px;
+    padding: 12px 14px;
+    white-space: pre-wrap;
+    line-height: 1.6;
+    font-size: 14px;
+  }
+  .empty { color: #9aa7c7; font-size: 13px; }
+  .composer { display: flex; gap: 8px; }
+  textarea {
+    flex: 1;
+    min-height: 76px;
+    background: #0b1020;
+    color: #eef2ff;
+    border: 1px solid #273459;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+  .send-btn {
+    padding: 0 20px;
+    border-radius: 8px;
+    border: 0;
+    background: #4f7cff;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>주식손익비 올인원 매니저</h1>
+  <div class="sub">제작자: 함광규</div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="tab1" type="button">탭 1</button>
+    <button class="tab-btn" data-tab="tab2" type="button">탭 2</button>
+  </div>
+
+  <div id="tab1" class="panel active">
+    <div id="feed1" class="feed"></div>
+    <div class="composer">
+      <textarea id="input1" placeholder="텍스트를 입력하고 보내기 누르세요"></textarea>
+      <button class="send-btn" onclick="sendText('tab1')" type="button">보내기</button>
+    </div>
+  </div>
+
+  <div id="tab2" class="panel">
+    <div id="feed2" class="feed"></div>
+    <div class="composer">
+      <textarea id="input2" placeholder="텍스트를 입력하고 보내기 누르세요"></textarea>
+      <button class="send-btn" onclick="sendText('tab2')" type="button">보내기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'stock_rr_feed_tabs_v1';
+let data = { tab1: [], tab2: [] };
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      data.tab1 = Array.isArray(parsed.tab1) ? parsed.tab1 : [];
+      data.tab2 = Array.isArray(parsed.tab2) ? parsed.tab2 : [];
+    }
+  } catch (_) {}
+}
+
+function renderFeed(tab) {
+  const el = document.getElementById(tab === 'tab1' ? 'feed1' : 'feed2');
+  const list = data[tab];
+  if (!list.length) {
+    el.innerHTML = '<div class="empty">아직 보낸 텍스트가 없습니다.</div>';
+    return;
+  }
+  el.innerHTML = list.map(t => `<div class="msg-item">${escapeHtml(t)}</div>`).join('');
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function sendText(tab) {
+  const inp = document.getElementById(tab === 'tab1' ? 'input1' : 'input2');
+  const text = inp.value.trim();
+  if (!text) return;
+  data[tab].push(text);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  inp.value = '';
+  renderFeed(tab);
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+loadData();
+renderFeed('tab1');
+renderFeed('tab2');
+</script>
+</body>
+</html>
