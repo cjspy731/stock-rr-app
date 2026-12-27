@@ -370,7 +370,6 @@ async function pushToSheet(action, payload) {
 }
 window.saveOnePos = async (i) => { const p = state.positions[i]; await pushToSheet('savePosition', { position: { ...p, splitBuy: JSON.stringify(parseArr(p.splitBuy,[0.3,0.4,0.3])), splitSell: JSON.stringify(parseArr(p.splitSell,[0.5,0.3,0.2])), updatedAt: new Date().toISOString().slice(0,10) } }); };
 window.addTrade = async (i) => { const p = state.positions[i], c = calcPos(p, state.settings); const trade = { id: 'tr-'+Date.now(), name: p.name, entry: p.entry, stop: p.stop, target: Math.round(c.target1), qty: c.qty, status: '대기', pnl: 0, createdAt: new Date().toISOString().slice(0,10) }; state.trades.unshift(trade); renderTrades(); saveCache(); await pushToSheet('saveTrade', { trade }); };
-document.getElementById('saveAllBtn').addEventListener('click', async () => { await pushToSheet('saveSettings', { settings: state.settings }); for (let i = 0; i < state.positions.length; i++) await window.saveOnePos(i); await pushToSheet('saveRules', { rules: state.rules }); });
 document.getElementById('saveRulesBtn').addEventListener('click', () => pushToSheet('saveRules', { rules: state.rules }));
 document.getElementById('addRuleBtn').addEventListener('click', () => { const inp = document.getElementById('newRuleInput'), txt = inp.value.trim(); if (!txt) return; state.rules.push({ id: 'r-'+Date.now(), text: txt, checked: false, order: state.rules.length + 1 }); inp.value = ''; saveCache(); renderRules(); });
 async function pullFromSheet() {
@@ -387,8 +386,6 @@ async function pullFromSheet() {
     renderAll(); setBadge('시트 동기화됨', 'ok');
   } catch (_) { setBadge('불러오기 실패', 'err'); }
 }
-document.getElementById('saveUrlBtn').addEventListener('click', () => { const v = document.getElementById('sheetUrlInput').value.trim(); localStorage.setItem(URL_KEY, v); if (v) pullFromSheet(); else setBadge('URL 삭제됨'); });
-document.getElementById('exportJsonBtn').addEventListener('click', () => { const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `stock_rr_allinone_${new Date().toISOString().slice(0,10)}.json`; a.click(); });
 loadCache();  renderAll(); if (getUrl()) pullFromSheet();
 </script>
 </body>
