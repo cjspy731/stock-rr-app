@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>주식 손익비 · 3종목 올인원 매니저</title>
+<title>주식손익비 올인원 매니저 제작자: 함광규</title>
 <style>
   :root {
     --bg: #0b1020; --panel: #131a2e; --panel-2: #19233d;
@@ -35,7 +35,7 @@
 
   .wrap { max-width: 1380px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
-  .card-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .card-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
   .card-title h2 { margin: 0; font-size: 13px; color: #c7d2fe; }
 
   .settings-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
@@ -59,7 +59,6 @@
   th, td { border-bottom: 1px solid var(--line); padding: 5px 4px; text-align: left; vertical-align: top; }
   th { color: var(--muted); font-weight: 600; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
-  .memo { color: var(--muted); font-size: 10px; max-width: 190px; }
 
   .bottom-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; }
   @media (max-width: 960px) { .bottom-grid { grid-template-columns: 1fr; } }
@@ -75,7 +74,7 @@
 <body>
 <header>
   <div class="row-top">
-    <h1>주식 손익비 · 3종목 올인원 매니저 (한 페이지)</h1>
+    <h1>주식손익비 올인원 매니저 <span style="font-size:12px;font-weight:500;color:#9aa7c7;margin-left:6px;">제작자: 함광규</span></h1>
     <span id="syncBadge" class="pill">로컬 캐시</span>
   </div>
   <div class="bar">
@@ -95,12 +94,12 @@
       <span class="pill" id="portfolioSummaryPill">총 투자 0원 · 잔여현금 0원</span>
     </div>
     <div class="settings-grid">
-      <label>총 투자 원금(원)<input id="setCapital" class="inp-y" type="number" step="10000" /></label>
-      <label>리스크 허용률 (0.015=1.5%)<input id="setRiskRate" class="inp-y" type="number" step="0.001" /></label>
-      <label>목표 손익비 R:R<input id="setRrTarget" class="inp-y" type="number" step="0.1" /></label>
-      <label>동시 보유 종목 수<input id="setMaxPositions" class="inp-y" type="number" step="1" /></label>
-      <label>종목당 비중 상한 (0.25=25%)<input id="setMaxWeight" class="inp-y" type="number" step="0.01" /></label>
-      <label>왕복 수수료·세금 (0.002=0.2%)<input id="setFeeRate" class="inp-y" type="number" step="0.0005" /></label>
+      <label>총 투자 원금(원)<input id="setCapital" class="inp-y" type="text" inputmode="numeric" /></label>
+      <label>리스크 허용률 (0.015=1.5%)<input id="setRiskRate" class="inp-y" type="text" inputmode="decimal" /></label>
+      <label>목표 손익비 R:R<input id="setRrTarget" class="inp-y" type="text" inputmode="decimal" /></label>
+      <label>동시 보유 종목 수<input id="setMaxPositions" class="inp-y" type="text" inputmode="numeric" /></label>
+      <label>종목당 비중 상한 (0.25=25%)<input id="setMaxWeight" class="inp-y" type="text" inputmode="decimal" /></label>
+      <label>왕복 수수료·세금 (0.002=0.2%)<input id="setFeeRate" class="inp-y" type="text" inputmode="decimal" /></label>
     </div>
   </section>
 
@@ -144,21 +143,19 @@
 
 <script>
 const URL_KEY = 'stock_rr_sheet_url_v1';
-const CACHE_KEY = 'stock_rr_allinone_v1';
+const CACHE_KEY = 'stock_rr_allinone_v2';
 
-const EXCEL_POSITIONS = [{"name": "슈프리마", "entry": 72500, "stop": 68000, "buyRows": [{"stage": "1차 (정찰병)", "weight": 0.3, "qty": 34, "amt": 2465000, "cashRatio": 0.3, "memo": "지지선·20일선 눌림목 + RSI 40~50대 + 음봉 거래량 감소"}, {"stage": "2차 (본매수)", "weight": 0.4, "qty": 46, "amt": 3335000, "cashRatio": 0.5714285714285715, "memo": "거래량 증가 양봉 출현 (핵심 방아쇠)"}, {"stage": "3차 (확인/돌파)", "weight": 0.3, "qty": 36, "amt": 2610000, "cashRatio": 1.0000000000000002, "memo": "직전 위꼬리 고점·단기 저항선 거래량 동반 돌파"}], "sellRows": [{"stage": "4. 3단계 분할익절 계획표 (비중 노란색 칸 수정 가능 · 기본 50% / 30% / 20%)", "weight": null, "qty": null, "target": null, "profit": null, "memo": ""}, {"stage": "익절 단계", "weight": "매도 비중", "qty": "매도 수량(주)", "target": "목표가(원)", "profit": "목표 수익(세전)", "memo": "실행 규칙 메모"}, {"stage": "1차 익절 (1:R 확정)", "weight": 0.5, "qty": 58, "target": 81500, "profit": 522000, "memo": "저항선·1차 목표가 도달 시 절반 확정 익절"}, {"stage": "2차 익절 (추세 가속)", "weight": 0.3, "qty": 34, "target": 86000, "profit": 459000, "memo": "1차 익절 직후 남은 물량 본전 스탑 상향"}, {"stage": "3차 익절 (잔량 보유)", "weight": 0.2, "qty": 24, "target": 90500, "profit": 432000, "memo": "종가 기준 20일선(또는 5일선) 이탈 시 정리"}, {"stage": "현금 30%(1,050만 원) 운용 원칙  써도 되는 때: 기존 종목 손절·익절 후 빈 자리 교체 진입, 다른 섹터의 기준 충족 종목 신규 진입, 연패 후 리셋용 1차 진입\n             쓰면 안 되는 때: 단일 종목 한도 초과 추격 매수, 거래량 없는 20일선 가짜 돌파, 하락 중인 종목 물타기", "weight": null, "qty": null, "target": null, "profit": null, "memo": ""}]}, {"name": "네오셈", "entry": 12850, "stop": 12350, "buyRows": [{"stage": "1차 (정찰병)", "weight": 0.3, "qty": 204, "amt": 2621400, "cashRatio": 0.3, "memo": "지지선·20일선 눌림목 + RSI 40~50대 + 음봉 거래량 감소"}, {"stage": "2차 (본매수)", "weight": 0.4, "qty": 272, "amt": 3495200, "cashRatio": 0.5714285714285715, "memo": "거래량 증가 양봉 출현 (핵심 방아쇠)"}, {"stage": "3차 (확인/돌파)", "weight": 0.3, "qty": 204, "amt": 2621400, "cashRatio": 1.0000000000000002, "memo": "직전 위꼬리 고점·단기 저항선 거래량 동반 돌파"}], "sellRows": [{"stage": "4. 3단계 분할익절 계획표 (비중 노란색 칸 수정 가능 · 기본 50% / 30% / 20%)", "weight": null, "qty": null, "target": null, "profit": null, "memo": ""}, {"stage": "익절 단계", "weight": "매도 비중", "qty": "매도 수량(주)", "target": "목표가(원)", "profit": "목표 수익(세전)", "memo": "실행 규칙 메모"}, {"stage": "1차 익절 (1:R 확정)", "weight": 0.5, "qty": 340, "target": 13850, "profit": 340000, "memo": "저항선·1차 목표가 도달 시 절반 확정 익절"}, {"stage": "2차 익절 (추세 가속)", "weight": 0.3, "qty": 204, "target": 14350, "profit": 306000, "memo": "1차 익절 직후 남은 물량 본전 스탑 상향"}, {"stage": "3차 익절 (잔량 보유)", "weight": 0.2, "qty": 136, "target": 14850, "profit": 272000, "memo": "종가 기준 20일선(또는 5일선) 이탈 시 정리"}, {"stage": "현금 30%(1,050만 원) 운용 원칙  써도 되는 때: 기존 종목 손절·익절 후 빈 자리 교체 진입, 다른 섹터의 기준 충족 종목 신규 진입, 연패 후 리셋용 1차 진입\n             쓰면 안 되는 때: 단일 종목 한도 초과 추격 매수, 거래량 없는 20일선 가짜 돌파, 하락 중인 종목 물타기", "weight": null, "qty": null, "target": null, "profit": null, "memo": ""}]}, {"name": "슈프리마", "entry": 72500, "stop": 68000, "buyRows": [{"stage": "1차 (정찰병)", "weight": 0.3, "qty": 34, "amt": 2465000, "cashRatio": 0.3, "memo": "지지선·20일선 눌림목 + RSI 40~50대 + 음봉 거래량 감소"}, {"stage": "2차 (본매수)", "weight": 0.4, "qty": 46, "amt": 3335000, "cashRatio": 0.5714285714285715, "memo": "거래량 증가 양봉 출현 (핵심 방아쇠)"}, {"stage": "3차 (확인/돌파)", "weight": 0.3, "qty": 36, "amt": 2610000, "cashRatio": 1.0000000000000002, "memo": "직전 위꼬리 고점·단기 저항선 거래량 동반 돌파"}], "sellRows": [{"stage": "4. 3단계 분할익절 계획표 (비중 노란색 칸 수정 가능 · 기본 50% / 30% / 20%)", "weight": null, "qty": null, "target": null, "profit": null, "memo": ""}, {"stage": "익절 단계", "weight": "매도 비중", "qty": "매도 수량(주)", "target": "목표가(원)", "profit": "목표 수익(세전)", "memo": "실행 규칙 메모"}, {"stage": "1차 익절 (1:R 확정)", "weight": 0.5, "qty": 58, "target": 81500, "profit": 522000, "memo": "저항선·1차 목표가 도달 시 절반 확정 익절"}, {"stage": "2차 익절 (추세 가속)", "weight": 0.3, "qty": 34, "target": 86000, "profit": 459000, "memo": "1차 익절 직후 남은 물량 본전 스탑 상향"}, {"stage": "3차 익절 (잔량 보유)", "weight": 0.2, "qty": 24, "target": 90500, "profit": 432000, "memo": "종가 기준 20일선(또는 5일선) 이탈 시 정리"}, {"stage": "현금 30%(1,050만 원) 운용 원칙  써도 되는 때: 기존 종목 손절·익절 후 빈 자리 교체 진입, 다른 섹터의 기준 충족 종목 신규 진입, 연패 후 리셋용 1차 진입\n             쓰면 안 되는 때: 단일 종목 한도 초과 추격 매수, 거래량 없는 20일선 가짜 돌파, 하락 중인 종목 물타기", "weight": null, "qty": null, "target": null, "profit": null, "memo": ""}]}];
+const EXCEL_POSITIONS = [{"name": "슈프리마", "entry": 72500, "stop": 68000, "buyRows": [{"stage": "1차 (정찰병)", "weight": 0.3, "memo": "지지선·20일선 눌림목 + RSI 40~50대 + 음봉 거래량 감소"}, {"stage": "2차 (본매수)", "weight": 0.4, "memo": "거래량 증가 양봉 출현 (핵심 방아쇠)"}, {"stage": "3차 (확인/돌파)", "weight": 0.3, "memo": "직전 위꼬리 고점·단기 저항선 거래량 동반 돌파"}], "sellRows": [{"stage": "1차 익절 (1:R 확정)", "weight": 0.5, "memo": "저항선·1차 목표가 도달 시 절반 확정 익절"}, {"stage": "2차 익절 (추세 가속)", "weight": 0.3, "memo": "1차 익절 직후 남은 물량 본전 스탑 상향"}, {"stage": "3차 익절 (잔량 보유)", "weight": 0.2, "memo": "종가 기준 20일선(또는 5일선) 이탈 시 정리"}]}, {"name": "네오셈", "entry": 12850, "stop": 12350, "buyRows": [{"stage": "1차 (정찰병)", "weight": 0.3, "memo": "지지선·20일선 눌림목 + RSI 40~50대 + 음봉 거래량 감소"}, {"stage": "2차 (본매수)", "weight": 0.4, "memo": "거래량 증가 양봉 출현 (핵심 방아쇠)"}, {"stage": "3차 (확인/돌파)", "weight": 0.3, "memo": "직전 위꼬리 고점·단기 저항선 거래량 동반 돌파"}], "sellRows": [{"stage": "1차 익절 (1:R 확정)", "weight": 0.5, "memo": "저항선·1차 목표가 도달 시 절반 확정 익절"}, {"stage": "2차 익절 (추세 가속)", "weight": 0.3, "memo": "1차 익절 직후 남은 물량 본전 스탑 상향"}, {"stage": "3차 익절 (잔량 보유)", "weight": 0.2, "memo": "종가 기준 20일선(또는 5일선) 이탈 시 정리"}]}, {"name": "슈프리마", "entry": 72500, "stop": 68000, "buyRows": [{"stage": "1차 (정찰병)", "weight": 0.3, "memo": "지지선·20일선 눌림목 + RSI 40~50대 + 음봉 거래량 감소"}, {"stage": "2차 (본매수)", "weight": 0.4, "memo": "거래량 증가 양봉 출현 (핵심 방아쇠)"}, {"stage": "3차 (확인/돌파)", "weight": 0.3, "memo": "직전 위꼬리 고점·단기 저항선 거래량 동반 돌파"}], "sellRows": [{"stage": "1차 익절 (1:R 확정)", "weight": 0.5, "memo": "저항선·1차 목표가 도달 시 절반 확정 익절"}, {"stage": "2차 익절 (추세 가속)", "weight": 0.3, "memo": "1차 익절 직후 남은 물량 본전 스탑 상향"}, {"stage": "3차 익절 (잔량 보유)", "weight": 0.2, "memo": "종가 기준 20일선(또는 5일선) 이탈 시 정리"}]}];
 
 const DEFAULT_STATE = {
   settings: { capital: 35000000, riskRate: 0.015, rrTarget: 2, maxPositions: 3, maxWeight: 0.25, feeRate: 0.002 },
   positions: EXCEL_POSITIONS.map((p, idx) => ({
     id: 'pos-' + (idx + 1),
     name: p.name,
-    entry: p.entry,
-    stop: p.stop,
-    splitBuy: p.buyRows.map(r => Number(r.weight) || 0),
-    splitSell: p.sellRows.map(r => Number(r.weight) || 0),
-    buyMemos: p.buyRows.map(r => r.memo || ''),
-    sellMemos: p.sellRows.map(r => r.memo || ''),
+    entry: Number(p.entry) || 0,
+    stop: Number(p.stop) || 0,
+    splitBuy: p.buyRows.map(r => Number(r.weight) || 0.3),
+    splitSell: p.sellRows.map(r => Number(r.weight) || 0.3),
     updatedAt: '2026-12-27'
   })),
   trades: [],
@@ -174,6 +171,7 @@ const DEFAULT_STATE = {
 let state = structuredClone(DEFAULT_STATE);
 
 function fmt(n) { return Math.round(Number(n) || 0).toLocaleString('ko-KR'); }
+function toNum(v) { return Number(String(v || '').replace(/[^0-9.\-]/g, '')) || 0; }
 function parseArr(v, fb) {
   if (Array.isArray(v)) return v.map(Number);
   if (typeof v === 'string' && v.trim().startsWith('[')) {
@@ -197,6 +195,8 @@ function loadCache() {
       state.positions = p.positions.slice(0, 3).map((pos, i) => ({
         ...DEFAULT_STATE.positions[i],
         ...pos,
+        entry: Number(pos.entry) || 0,
+        stop: Number(pos.stop) || 0,
         splitBuy: parseArr(pos.splitBuy, DEFAULT_STATE.positions[i].splitBuy),
         splitSell: parseArr(pos.splitSell, DEFAULT_STATE.positions[i].splitSell)
       }));
@@ -221,15 +221,9 @@ function calcPos(pos, s) {
   return { riskAmt, maxAmt, lossPerShare, qty, investAmt, weightPct, target1, estLoss, estProfit };
 }
 
-function renderAll() {
+/* 포커스 유지를 위해 입력칸(DOM)은 그대로 두고 계산 결과만 갱신하는 함수 */
+function updateCalculationsOnly() {
   const s = state.settings;
-  document.getElementById('setCapital').value = s.capital;
-  document.getElementById('setRiskRate').value = s.riskRate;
-  document.getElementById('setRrTarget').value = s.rrTarget;
-  document.getElementById('setMaxPositions').value = s.maxPositions;
-  document.getElementById('setMaxWeight').value = s.maxWeight;
-  document.getElementById('setFeeRate').value = s.feeRate;
-
   const calcs = state.positions.map(p => calcPos(p, s));
   const totalInvest = calcs.reduce((a, c) => a + c.investAmt, 0);
   const remainCash = s.capital - totalInvest;
@@ -239,7 +233,7 @@ function renderAll() {
   document.getElementById('riskPerTradePill').textContent =
     `1회 허용 손실 ${fmt(s.capital*s.riskRate)}원 · 종목 상한 ${fmt(s.capital*s.maxWeight)}원`;
 
-  document.getElementById('posGrid').innerHTML = state.positions.map((pos, i) => {
+  state.positions.forEach((pos, i) => {
     const c = calcs[i];
     const bw = parseArr(pos.splitBuy, [0.3,0.4,0.3]);
     const sw = parseArr(pos.splitSell, [0.5,0.3,0.2]);
@@ -255,75 +249,98 @@ function renderAll() {
     const bLabels = ['1차 정찰', '2차 본매수', '3차 돌파'];
     const sLabels = ['1차 익절', '2차 익절', '3차 익절'];
 
-    return `
-      <div class="pos-card">
-        <div class="pos-inputs">
-          <label>종목명<input class="inp-y" type="text" value="${pos.name}" oninput="updatePos(${i},'name',this.value)" /></label>
-          <label>매수가<input class="inp-y" type="number" value="${pos.entry}" oninput="updatePos(${i},'entry',this.value)" /></label>
-          <label>손절가<input class="inp-y" type="number" value="${pos.stop}" oninput="updatePos(${i},'stop',this.value)" /></label>
-        </div>
-        <div class="kpi-mini">
-          <div class="kpi-box"><div class="k">권장 수량 / 비중</div><div class="v">${fmt(c.qty)}주 (${c.weightPct.toFixed(1)}%)</div></div>
-          <div class="kpi-box"><div class="k">투자 금액</div><div class="v">${fmt(c.investAmt)}원</div></div>
-          <div class="kpi-box"><div class="k">1차 목표가 (1:${s.rrTarget})</div><div class="v pos">${fmt(c.target1)}원</div></div>
-          <div class="kpi-box"><div class="k">손절 / 익절 추정</div><div class="v"><span class="neg">${fmt(c.estLoss)}</span> / <span class="pos">+${fmt(c.estProfit)}</span></div></div>
-        </div>
-        <div class="scroll-x">
-          <table>
-            <thead><tr><th>분할</th><th>비중</th><th class="num">수량</th><th class="num">금액/목표</th></tr></thead>
-            <tbody>
-              ${[0,1,2].map(k => `<tr><td>${bLabels[k]}</td><td>${Math.round(bw[k]*100)}%</td><td class="num">${bq[k]}주</td><td class="num">${fmt(bq[k]*pos.entry)}원</td></tr>`).join('')}
-              ${[0,1,2].map(k => `<tr><td>${sLabels[k]}</td><td>${Math.round(sw[k]*100)}%</td><td class="num">${sq[k]}주</td><td class="num pos">${fmt(tPrices[k])}원</td></tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-        <div class="bar" style="margin-top:2px;">
-          <button type="button" class="ok" onclick="saveOnePos(${i})">시트 저장</button>
-          <button type="button" class="primary" onclick="addTrade(${i})">기록 추가</button>
-        </div>
-      </div>
-    `;
-  }).join('');
+    const kpiEl = document.getElementById(`pos-kpi-${i}`);
+    if (kpiEl) {
+      kpiEl.innerHTML = `
+        <div class="kpi-box"><div class="k">권장 수량 / 비중</div><div class="v">${fmt(c.qty)}주 (${c.weightPct.toFixed(1)}%)</div></div>
+        <div class="kpi-box"><div class="k">투자 금액</div><div class="v">${fmt(c.investAmt)}원</div></div>
+        <div class="kpi-box"><div class="k">1차 목표가 (1:${s.rrTarget})</div><div class="v pos">${fmt(c.target1)}원</div></div>
+        <div class="kpi-box"><div class="k">손절 / 익절 추정</div><div class="v"><span class="neg">${fmt(c.estLoss)}</span> / <span class="pos">+${fmt(c.estProfit)}</span></div></div>
+      `;
+    }
+    const tblEl = document.getElementById(`pos-tbl-${i}`);
+    if (tblEl) {
+      tblEl.innerHTML = `
+        ${[0,1,2].map(k => `<tr><td>${bLabels[k]}</td><td>${Math.round(bw[k]*100)}%</td><td class="num">${bq[k]}주</td><td class="num">${fmt(bq[k]*pos.entry)}원</td></tr>`).join('')}
+        ${[0,1,2].map(k => `<tr><td>${sLabels[k]}</td><td>${Math.round(sw[k]*100)}%</td><td class="num">${sq[k]}주</td><td class="num pos">${fmt(tPrices[k])}원</td></tr>`).join('')}
+      `;
+    }
+  });
 
-  // 연패 시뮬레이션 (1~4연패)
   const loss1 = s.capital * s.riskRate;
   document.getElementById('simStrip').innerHTML = [1,2,3,4].map(n =>
     `<div class="kpi-box"><div class="k">${n}연패 누적</div><div class="v neg">-${fmt(loss1*n)}원</div></div>`
   ).join('');
+  saveCache();
+}
 
-  // 원칙
-  document.getElementById('rulesList').innerHTML = state.rules.map((r, i) => `
-    <div class="rule-item">
-      <input type="checkbox" ${r.checked?'checked':''} onchange="state.rules[${i}].checked=this.checked;saveCache();renderAll();" />
-      <span class="${r.checked?'done':''}">${r.text}</span>
-      <button type="button" class="danger" onclick="state.rules.splice(${i},1);saveCache();renderAll();">삭제</button>
+function renderAll() {
+  const s = state.settings;
+  document.getElementById('setCapital').value = s.capital;
+  document.getElementById('setRiskRate').value = s.riskRate;
+  document.getElementById('setRrTarget').value = s.rrTarget;
+  document.getElementById('setMaxPositions').value = s.maxPositions;
+  document.getElementById('setMaxWeight').value = s.maxWeight;
+  document.getElementById('setFeeRate').value = s.feeRate;
+
+  document.getElementById('posGrid').innerHTML = state.positions.map((pos, i) => `
+    <div class="pos-card">
+      <div class="pos-inputs">
+        <label>종목명<input class="inp-y" type="text" value="${pos.name}" oninput="updatePosField(${i},'name',this.value)" /></label>
+        <label>매수가<input class="inp-y" type="text" inputmode="numeric" value="${pos.entry}" oninput="updatePosField(${i},'entry',this.value)" /></label>
+        <label>손절가<input class="inp-y" type="text" inputmode="numeric" value="${pos.stop}" oninput="updatePosField(${i},'stop',this.value)" /></label>
+      </div>
+      <div class="kpi-mini" id="pos-kpi-${i}"></div>
+      <div class="scroll-x">
+        <table>
+          <thead><tr><th>분할</th><th>비중</th><th class="num">수량</th><th class="num">금액/목표</th></tr></thead>
+          <tbody id="pos-tbl-${i}"></tbody>
+        </table>
+      </div>
+      <div class="bar" style="margin-top:2px;">
+        <button type="button" class="ok" onclick="saveOnePos(${i})">시트 저장</button>
+        <button type="button" class="primary" onclick="addTrade(${i})">기록 추가</button>
+      </div>
     </div>
   `).join('');
 
-  // 기록
+  renderRules();
+  renderTrades();
+  updateCalculationsOnly();
+}
+
+function renderRules() {
+  document.getElementById('rulesList').innerHTML = state.rules.map((r, i) => `
+    <div class="rule-item">
+      <input type="checkbox" ${r.checked?'checked':''} onchange="state.rules[${i}].checked=this.checked;saveCache();renderRules();" />
+      <span class="${r.checked?'done':''}">${r.text}</span>
+      <button type="button" class="danger" onclick="state.rules.splice(${i},1);saveCache();renderRules();">삭제</button>
+    </div>
+  `).join('');
+}
+
+function renderTrades() {
   document.getElementById('tradesBody').innerHTML = state.trades.length ? state.trades.map(t => `
     <tr>
       <td>${t.createdAt||''}</td><td>${t.name||''}</td><td>${fmt(t.entry)}</td><td>${fmt(t.stop)}</td>
       <td>${fmt(t.target)}</td><td>${t.qty||0}</td><td>${t.status||'대기'}</td><td class="num">${fmt(t.pnl)}</td>
     </tr>
   `).join('') : '<tr><td colspan="8" style="color:var(--muted);text-align:center;">매매 기록이 없습니다.</td></tr>';
-
-  saveCache();
 }
 
-window.updatePos = (i, field, val) => {
-  state.positions[i][field] = field === 'name' ? val : (Number(val) || 0);
-  renderAll();
+window.updatePosField = (i, field, val) => {
+  state.positions[i][field] = field === 'name' ? val : toNum(val);
+  updateCalculationsOnly();
 };
 
-['setCapital','setRiskRate','setRrTarget','setMaxPositions','setMaxWeight','setFeeRate'].forEach(id => {
-  document.getElementById(id).addEventListener('input', () => {
-    const map = {
-      setCapital: 'capital', setRiskRate: 'riskRate', setRrTarget: 'rrTarget',
-      setMaxPositions: 'maxPositions', setMaxWeight: 'maxWeight', setFeeRate: 'feeRate'
-    };
-    state.settings[map[id]] = Number(document.getElementById(id).value) || 0;
-    renderAll();
+const settingMap = {
+  setCapital: 'capital', setRiskRate: 'riskRate', setRrTarget: 'rrTarget',
+  setMaxPositions: 'maxPositions', setMaxWeight: 'maxWeight', setFeeRate: 'feeRate'
+};
+Object.keys(settingMap).forEach(id => {
+  document.getElementById(id).addEventListener('input', (e) => {
+    state.settings[settingMap[id]] = toNum(e.target.value);
+    updateCalculationsOnly();
   });
 });
 
@@ -363,7 +380,8 @@ window.addTrade = async (i) => {
     createdAt: new Date().toISOString().slice(0,10)
   };
   state.trades.unshift(trade);
-  renderAll();
+  renderTrades();
+  saveCache();
   await pushToSheet('saveTrade', { trade });
 };
 
@@ -380,7 +398,8 @@ document.getElementById('addRuleBtn').addEventListener('click', () => {
   if (!txt) return;
   state.rules.push({ id: 'r-' + Date.now(), text: txt, checked: false, order: state.rules.length + 1 });
   inp.value = '';
-  renderAll();
+  saveCache();
+  renderRules();
 });
 
 async function pullFromSheet() {
