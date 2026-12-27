@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>주식 손익비 · 매매원칙 매니저 (Google Sheets 연동)</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #131a2e;
+    --panel-2: #19233d;
+    --text: #eef2ff;
+    --muted: #9aa7c7;
+    --line: #273459;
+    --accent: #4f7cff;
+    --accent-2: #22c55e;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 84px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(11, 16, 32, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 16px;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  h1 { margin: 0; font-size: 16px; font-weight: 700; }
+  .pill {
+    font-size: 11px; padding: 4px 8px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+    white-space: nowrap;
+  }
+  .pill.ok { color: #86efac; border-color: rgba(34,197,94,.4); }
+  .pill.err { color: #fca5a5; border-color: rgba(239,68,68,.4); }
+  .sheet-bar {
+    display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;
+  }
+  .sheet-bar input {
+    flex: 1 1 220px; min-width: 140px;
+    background: var(--panel); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 8px 10px; font-size: 12px;
+  }
+  button {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.ok { background: #15803d; border-color: #16a34a; color: #fff; }
+  button.danger { background: #991b1b; border-color: #dc2626; color: #fff; }
+  main { max-width: 980px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 14px; color: #c7d2fe; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 640px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  input, select {
+    background: var(--bg); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 10px; font-size: 14px;
+  }
+  .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 720px) { .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .kpi {
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px;
+  }
+  .kpi .k { font-size: 11px; color: var(--muted); }
+  .kpi .v { font-size: 16px; font-weight: 700; margin-top: 4px; }
+  .pos { color: #4ade80; }
+  .neg { color: #f87171; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; }
+  th { color: var(--muted); font-weight: 600; }
+  .pos-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .pos-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .rule-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px;
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px;
+  }
+  .rule-item input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
+  .rule-item span { flex: 1; font-size: 13px; }
+  .rule-item span.done { text-decoration: line-through; color: var(--muted); }
+  .nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+    background: rgba(11, 16, 32, 0.96); border-top: 1px solid var(--line);
+    display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px; gap: 6px;
+  }
+  .nav button { padding: 10px 4px; font-size: 12px; }
+  .nav button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: grid; gap: 12px; }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-top">
+    <h1>주식 손익비 · 매매원칙 매니저</h1>
+    <span id="syncBadge" class="pill">로컬 캐시</span>
+  </div>
+  <div class="sheet-bar">
+    <input id="sheetUrlInput" type="url" placeholder="Apps Script 웹 앱 URL (https://script.google.com/macros/s/.../exec)" />
+    <button id="saveUrlBtn" class="primary" type="button">연결 저장</button>
+    <button id="pullBtn" type="button">불러오기</button>
+    <button id="exportJsonBtn" type="button">JSON 백업</button>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: 계산기 -->
+  <section id="tab-calc" class="tab-panel active">
+    <div class="card">
+      <h2>종목 선택 (Google Sheets POSITIONS 동기화)</h2>
+      <div id="posTabs" class="pos-tabs"></div>
+      <div class="grid-3">
+        <label>종목명 <input id="posName" type="text" /></label>
+        <label>평균 매수가(원) <input id="posEntry" type="number" step="1" /></label>
+        <label>손절가(원) <input id="posStop" type="number" step="1" /></label>
+      </div>
+      <div class="sheet-bar" style="margin-top:10px;">
+        <button id="savePosBtn" class="ok" type="button">이 종목 시트에 저장</button>
+        <button id="addTradeFromPosBtn" class="primary" type="button">매매기록에 추가</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>핵심 계산 결과</h2>
+      <div id="kpiGrid" class="kpi-grid"></div>
+      <div class="hint" id="cashHint"></div>
+    </div>
+
+    <div class="card">
+      <h2>3단계 분할매수 / 분할익절</h2>
+      <table>
+        <thead><tr><th>구분</th><th>단계</th><th>비중</th><th>수량</th><th>금액/목표가</th></tr></thead>
+        <tbody id="splitTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 2: 계좌 설정 -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="card">
+      <h2>계좌 기본값 (SETTINGS 탭)</h2>
+      <div class="grid-2">
+        <label>총 투자 원금(원) <input id="setCapital" type="number" step="10000" /></label>
+        <label>계좌 리스크 허용률 (예: 0.015 = 1.5%) <input id="setRiskRate" type="number" step="0.001" /></label>
+        <label>목표 손익비 (R:R) <input id="setRrTarget" type="number" step="0.1" /></label>
+        <label>동시 보유 종목 수 <input id="setMaxPositions" type="number" step="1" /></label>
+        <label>종목당 비중 상한 (예: 0.25 = 25%) <input id="setMaxWeight" type="number" step="0.01" /></label>
+        <label>왕복 수수료·세금 (예: 0.002 = 0.2%) <input id="setFeeRate" type="number" step="0.0005" /></label>
+      </div>
+      <div class="sheet-bar" style="margin-top:12px;">
+        <button id="saveSettingsBtn" class="ok" type="button">설정 저장 및 시트 반영</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 매매원칙 -->
+  <section id="tab-rules" class="tab-panel">
+    <div class="card">
+      <h2>매매원칙 체크리스트 (RULES 탭)</h2>
+      <div class="sheet-bar" style="margin-bottom:10px;">
+        <input id="newRuleInput" type="text" placeholder="새 매매원칙 입력" />
+        <button id="addRuleBtn" class="primary" type="button">추가</button>
+        <button id="saveRulesBtn" class="ok" type="button">시트에 저장</button>
+      </div>
+      <div id="rulesList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: 매매기록 -->
+  <section id="tab-trades" class="tab-panel">
+    <div class="card">
+      <h2>매매 기록 (TRADES 탭)</h2>
+      <table>
+        <thead><tr><th>날짜</th><th>종목</th><th>진입</th><th>손절</th><th>목표</th><th>수량</th><th>상태</th><th>손익</th></tr></thead>
+        <tbody id="tradesBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<nav class="nav">
+  <button class="nav-btn active" data-tab="calc">계산기</button>
+  <button class="nav-btn" data-tab="settings">계좌설정</button>
+  <button class="nav-btn" data-tab="rules">매매원칙</button>
+  <button class="nav-btn" data-tab="trades">매매기록</button>
+</nav>
+
+<script>
+const URL_KEY = 'stock_rr_sheet_url_v1';
+const CACHE_KEY = 'stock_rr_cache_v1';
+
+const DEFAULT_STATE = {
+  settings: { capital: 35000000, riskRate: 0.015, rrTarget: 2, maxPositions: 3, maxWeight: 0.25, feeRate: 0.002 },
+  positions: [
+    { id: 'pos-1', name: '슈프리마', entry: 72500, stop: 68000, splitBuy: [0.3,0.4,0.3], splitSell: [0.5,0.3,0.2], updatedAt: '2026-12-27' },
+    { id: 'pos-2', name: '네오셈', entry: 12850, stop: 12350, splitBuy: [0.3,0.4,0.3], splitSell: [0.5,0.3,0.2], updatedAt: '2026-12-27' },
+    { id: 'pos-3', name: '종목3', entry: 72500, stop: 68000, splitBuy: [0.3,0.4,0.3], splitSell: [0.5,0.3,0.2], updatedAt: '2026-12-27' }
+  ],
+  trades: [],
+  rules: [
+    { id: 'r-1', text: '손절가 이탈 시 즉시 청산', checked: true, order: 1 },
+    { id: 'r-2', text: '거래량 없는 돌파 추격매수 금지', checked: false, order: 2 },
+    { id: 'r-3', text: '하락 중인 종목 물타기 금지', checked: false, order: 3 },
+    { id: 'r-4', text: '단일 종목 비중 상한(25%) 초과 금지', checked: false, order: 4 },
+    { id: 'r-5', text: '3연패 시 리스크 1.0%로 감속', checked: false, order: 5 }
+  ]
+};
+
+let state = structuredClone(DEFAULT_STATE);
+let activePosIdx = 0;
+
+function fmt(n) { return Math.round(Number(n) || 0).toLocaleString('ko-KR'); }
+function parseArr(v, fb) {
+  if (Array.isArray(v)) return v.map(Number);
+  if (typeof v === 'string' && v.trim().startsWith('[')) {
+    try { return JSON.parse(v).map(Number); } catch (_) {}
+  }
+  return fb;
+}
+function getUrl() { return (localStorage.getItem(URL_KEY) || '').trim(); }
+function setBadge(text, cls='') {
+  const el = document.getElementById('syncBadge');
+  el.textContent = text;
+  el.className = 'pill ' + cls;
+}
+function saveCache() { localStorage.setItem(CACHE_KEY, JSON.stringify(state)); }
+function loadCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      state = {
+        settings: { ...DEFAULT_STATE.settings, ...(p.settings || {}) },
+        positions: (p.positions && p.positions.length) ? p.positions : DEFAULT_STATE.positions,
+        trades: p.trades || [],
+        rules: (p.rules && p.rules.length) ? p.rules : DEFAULT_STATE.rules
+      };
+    }
+  } catch (_) {}
+}
+
+async function pullFromSheet() {
+  const url = getUrl();
+  if (!url) { setBadge('URL 미설정', 'err'); return; }
+  setBadge('불러오는 중...');
+  try {
+    const res = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
+    const json = await res.json();
+    if (!json.ok || !json.data) throw new Error('invalid');
+    const d = json.data;
+    state.settings = { ...DEFAULT_STATE.settings, ...(d.settings || {}) };
+    if (Array.isArray(d.positions) && d.positions.length) {
+      state.positions = d.positions.map((p, i) => ({
+        id: p.id || `pos-${i+1}`,
+        name: p.name || `종목${i+1}`,
+        entry: Number(p.entry) || 0,
+        stop: Number(p.stop) || 0,
+        splitBuy: parseArr(p.splitBuy, [0.3,0.4,0.3]),
+        splitSell: parseArr(p.splitSell, [0.5,0.3,0.2]),
+        updatedAt: p.updatedAt || ''
+      }));
+    }
+    state.trades = Array.isArray(d.trades) ? d.trades : [];
+    if (Array.isArray(d.rules) && d.rules.length) {
+      state.rules = d.rules.map((r, i) => ({
+        id: r.id || `r-${i+1}`,
+        text: r.text || '',
+        checked: r.checked === true || String(r.checked).toUpperCase() === 'TRUE',
+        order: Number(r.order) || (i+1)
+      }));
+    }
+    activePosIdx = Math.min(activePosIdx, state.positions.length - 1);
+    saveCache();
+    renderAll();
+    setBadge('시트 동기화됨', 'ok');
+  } catch (e) {
+    setBadge('불러오기 실패', 'err');
+  }
+}
+
+async function pushToSheet(action, payload) {
+  saveCache();
+  const url = getUrl();
+  if (!url) { setBadge('로컬 저장됨'); return; }
+  setBadge('시트 저장 중...');
+  try {
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, ...payload })
+    });
+    setBadge('저장 전송됨', 'ok');
+  } catch (e) {
+    setBadge('전송 실패(캐시됨)', 'err');
+  }
+}
+
+function computePosition(pos, s) {
+  const riskAmt = s.capital * s.riskRate;
+  const maxAmt = s.capital * s.maxWeight;
+  const lossPerShare = Math.max(0, pos.entry - pos.stop);
+  const riskQty = lossPerShare > 0 ? Math.floor(riskAmt / lossPerShare) : 0;
+  const capQty = pos.entry > 0 ? Math.floor(maxAmt / pos.entry) : 0;
+  const qty = Math.max(0, Math.min(riskQty, capQty));
+  const investAmt = qty * pos.entry;
+  const target1 = pos.entry + lossPerShare * s.rrTarget;
+  const estLoss = -(qty * lossPerShare + investAmt * s.feeRate);
+  const estProfit = qty * (target1 - pos.entry) - (qty * target1 * s.feeRate);
+  const remainCash = s.capital - investAmt;
+  return { riskAmt, maxAmt, lossPerShare, qty, investAmt, target1, estLoss, estProfit, remainCash };
+}
+
+function renderAll() {
+  const s = state.settings;
+  const pos = state.positions[activePosIdx] || state.positions[0];
+  const c = computePosition(pos, s);
+
+  // Tabs
+  const tabsEl = document.getElementById('posTabs');
+  tabsEl.innerHTML = state.positions.map((p, i) =>
+    `<button type="button" class="pos-tab ${i===activePosIdx?'active':''}" onclick="selectPos(${i})">${p.name}</button>`
+  ).join('');
+
+  document.getElementById('posName').value = pos.name;
+  document.getElementById('posEntry').value = pos.entry;
+  document.getElementById('posStop').value = pos.stop;
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi"><div class="k">권장 매수수량</div><div class="v">${fmt(c.qty)}주</div></div>
+    <div class="kpi"><div class="k">투입 금액</div><div class="v">${fmt(c.investAmt)}원</div></div>
+    <div class="kpi"><div class="k">1차 목표가 (1:${s.rrTarget})</div><div class="v pos">${fmt(c.target1)}원</div></div>
+    <div class="kpi"><div class="k">손절 / 익절 추정</div><div class="v"><span class="neg">${fmt(c.estLoss)}</span> / <span class="pos">+${fmt(c.estProfit)}</span></div></div>
+  `;
+  document.getElementById('cashHint').textContent =
+    `1회 허용 손실금: ${fmt(c.riskAmt)}원 · 종목 상한: ${fmt(c.maxAmt)}원 · 매수 후 잔여 현금: ${fmt(c.remainCash)}원`;
+
+  const buyW = parseArr(pos.splitBuy, [0.3,0.4,0.3]);
+  const sellW = parseArr(pos.splitSell, [0.5,0.3,0.2]);
+  const q1 = Math.floor(c.qty * buyW[0]), q2 = Math.floor(c.qty * buyW[1]), q3 = Math.max(0, c.qty - q1 - q2);
+  const s1 = Math.floor(c.qty * sellW[0]), s2 = Math.floor(c.qty * sellW[1]), s3 = Math.max(0, c.qty - s1 - s2);
+  const t2 = pos.entry + c.lossPerShare * (s.rrTarget + 1);
+  const t3 = pos.entry + c.lossPerShare * (s.rrTarget + 2);
+
+  document.getElementById('splitTableBody').innerHTML = `
+    <tr><td>분할매수</td><td>1차</td><td>${Math.round(buyW[0]*100)}%</td><td>${q1}주</td><td>${fmt(q1*pos.entry)}원</td></tr>
+    <tr><td>분할매수</td><td>2차</td><td>${Math.round(buyW[1]*100)}%</td><td>${q2}주</td><td>${fmt(q2*pos.entry)}원</td></tr>
+    <tr><td>분할매수</td><td>3차</td><td>${Math.round(buyW[2]*100)}%</td><td>${q3}주</td><td>${fmt(q3*pos.entry)}원</td></tr>
+    <tr><td>분할익절</td><td>1차</td><td>${Math.round(sellW[0]*100)}%</td><td>${s1}주</td><td>${fmt(c.target1)}원</td></tr>
+    <tr><td>분할익절</td><td>2차</td><td>${Math.round(sellW[1]*100)}%</td><td>${s2}주</td><td>${fmt(t2)}원</td></tr>
+    <tr><td>분할익절</td><td>3차</td><td>${Math.round(sellW[2]*100)}%</td><td>${s3}주</td><td>${fmt(t3)}원</td></tr>
+  `;
+
+  // Settings form
+  document.getElementById('setCapital').value = s.capital;
+  document.getElementById('setRiskRate').value = s.riskRate;
+  document.getElementById('setRrTarget').value = s.rrTarget;
+  document.getElementById('setMaxPositions').value = s.maxPositions;
+  document.getElementById('setMaxWeight').value = s.maxWeight;
+  document.getElementById('setFeeRate').value = s.feeRate;
+
+  // Rules
+  document.getElementById('rulesList').innerHTML = state.rules.map((r, i) => `
+    <div class="rule-item">
+      <input type="checkbox" ${r.checked?'checked':''} onchange="toggleRule(${i}, this.checked)" />
+      <span class="${r.checked?'done':''}">${r.text}</span>
+      <button type="button" class="danger" onclick="delRule(${i})">삭제</button>
+    </div>
+  `).join('');
+
+  // Trades
+  document.getElementById('tradesBody').innerHTML = state.trades.length ? state.trades.map(t => `
+    <tr>
+      <td>${t.createdAt || ''}</td><td>${t.name || ''}</td><td>${fmt(t.entry)}</td><td>${fmt(t.stop)}</td>
+      <td>${fmt(t.target)}</td><td>${t.qty || 0}</td><td>${t.status || '대기'}</td><td>${fmt(t.pnl)}</td>
+    </tr>
+  `).join('') : '<tr><td colspan="8" style="color:var(--muted);text-align:center;">기록이 없습니다.</td></tr>';
+}
+
+window.selectPos = (i) => { activePosIdx = i; renderAll(); };
+window.toggleRule = (i, v) => { state.rules[i].checked = v; renderAll(); };
+window.delRule = (i) => { state.rules.splice(i, 1); renderAll(); };
+
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+['posName','posEntry','posStop'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    const pos = state.positions[activePosIdx];
+    pos.name = document.getElementById('posName').value || '종목';
+    pos.entry = Number(document.getElementById('posEntry').value) || 0;
+    pos.stop = Number(document.getElementById('posStop').value) || 0;
+    renderAll();
+  });
+});
+
+document.getElementById('savePosBtn').addEventListener('click', async () => {
+  const pos = state.positions[activePosIdx];
+  const payload = {
+    ...pos,
+    splitBuy: JSON.stringify(parseArr(pos.splitBuy, [0.3,0.4,0.3])),
+    splitSell: JSON.stringify(parseArr(pos.splitSell, [0.5,0.3,0.2])),
+    updatedAt: new Date().toISOString().slice(0, 10)
+  };
+  await pushToSheet('savePosition', { position: payload });
+});
+
+document.getElementById('addTradeFromPosBtn').addEventListener('click', async () => {
+  const pos = state.positions[activePosIdx];
+  const c = computePosition(pos, state.settings);
+  const trade = {
+    id: 'tr-' + Date.now(),
+    name: pos.name,
+    entry: pos.entry,
+    stop: pos.stop,
+    target: Math.round(c.target1),
+    qty: c.qty,
+    status: '대기',
+    pnl: 0,
+    createdAt: new Date().toISOString().slice(0, 10)
+  };
+  state.trades.unshift(trade);
+  renderAll();
+  await pushToSheet('saveTrade', { trade });
+});
+
+document.getElementById('saveSettingsBtn').addEventListener('click', async () => {
+  state.settings = {
+    capital: Number(document.getElementById('setCapital').value) || 35000000,
+    riskRate: Number(document.getElementById('setRiskRate').value) || 0.015,
+    rrTarget: Number(document.getElementById('setRrTarget').value) || 2,
+    maxPositions: Number(document.getElementById('setMaxPositions').value) || 3,
+    maxWeight: Number(document.getElementById('setMaxWeight').value) || 0.25,
+    feeRate: Number(document.getElementById('setFeeRate').value) || 0.002
+  };
+  renderAll();
+  await pushToSheet('saveSettings', { settings: state.settings });
+});
+
+document.getElementById('addRuleBtn').addEventListener('click', () => {
+  const inp = document.getElementById('newRuleInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  state.rules.push({ id: 'r-' + Date.now(), text, checked: false, order: state.rules.length + 1 });
+  inp.value = '';
+  renderAll();
+});
+
+document.getElementById('saveRulesBtn').addEventListener('click', async () => {
+  await pushToSheet('saveRules', { rules: state.rules });
+});
+
+document.getElementById('saveUrlBtn').addEventListener('click', () => {
+  const v = document.getElementById('sheetUrlInput').value.trim();
+  localStorage.setItem(URL_KEY, v);
+  if (v) pullFromSheet(); else setBadge('URL 삭제됨');
+});
+document.getElementById('pullBtn').addEventListener('click', pullFromSheet);
+
+document.getElementById('exportJsonBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `stock_rr_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+});
+
+loadCache();
+document.getElementById('sheetUrlInput').value = getUrl();
+renderAll();
+if (getUrl()) pullFromSheet();
+</script>
+</body>
+</html>
