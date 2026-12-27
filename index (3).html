@@ -79,12 +79,12 @@
   .scroll-x { overflow-x: auto; }
 
   .memo-wrap { max-width: 980px; width: 100%; margin: 0 auto; }
-  .doc-body { line-height: 1.7; font-size: 14px; }
+  .doc-body { line-height: 1.72; font-size: 14px; }
   .doc-body h2 { margin: 0 0 12px; font-size: 20px; color: #fff; }
   .doc-body h3 { margin: 18px 0 6px; font-size: 15px; color: #c7d2fe; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
   .doc-body h4 { margin: 12px 0 6px; font-size: 13px; color: #93c5fd; }
   .doc-body ul, .doc-body ol { margin: 4px 0 10px; padding-left: 20px; }
-  .doc-body li { margin-bottom: 4px; }
+  .doc-body li { margin-bottom: 5px; }
   .doc-table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 12px; }
   .doc-table th, .doc-table td { border: 1px solid var(--line); padding: 7px 9px; }
   .doc-img-wrap { margin: 12px 0; text-align: center; }
@@ -102,7 +102,7 @@
 <header>
   <div class="row-top">
     <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
-      <h1>주식손익비 올인원 매니저 <span style="font-size:12px;font-weight:500;color:#9aa7c7;margin-left:6px;">제작자: 함광규</span></h1>
+      <h1>주식손익비 올인원 매니저 <span style="font-size:15px;font-weight:700;color:#ef4444;margin-left:6px;">제작자: 함광규</span></h1>
       <span id="syncBadge" class="pill">로컬 캐시</span>
     </div>
     <div class="tabs" id="mainTabs">
@@ -111,13 +111,7 @@
       <button class="tab-btn" data-main-tab="scannerTab" type="button">조건검색설정 설명</button>
     </div>
   </div>
-  <div class="bar">
-    <input id="sheetUrlInput" type="url" placeholder="Apps Script 웹 앱 URL (https://script.google.com/macros/s/.../exec)" />
-    <button id="saveUrlBtn" class="primary" type="button">연결 저장</button>
-    <button id="pullBtn" type="button">시트 불러오기</button>
-    <button id="saveAllBtn" class="ok" type="button">전체 시트 저장</button>
-    <button id="exportJsonBtn" type="button">JSON 백업</button>
-  </div>
+
 </header>
 
 <div class="wrap">
@@ -233,7 +227,7 @@
 </section></div></div>
   <div id="scannerTab" class="panel"><div class="memo-wrap"><section class="card">
 <div class="doc-body">
-  <h2>상승추세 종목 10:00 조건식 정리</h2>
+  <h2>[상승추세 종목 10:00 조건식 정리]</h2>
   <div class="doc-grid-2">
     <div class="doc-callout">
       <div class="doc-k">제외 조건</div>
@@ -264,8 +258,8 @@
 
 <script>
 const URL_KEY = 'stock_rr_sheet_url_v1';
-const CACHE_KEY = 'stock_rr_allinone_v9';
-const EXCEL_POSITIONS = [{"name": "슈프리마", "entry": 72500, "stop": 68000, "buyRows": [{"weight": 0.3}, {"weight": 0.4}, {"weight": 0.3}], "sellRows": [{"weight": 0.5}, {"weight": 0.3}, {"weight": 0.2}]}, {"name": "네오셈", "entry": 12850, "stop": 12350, "buyRows": [{"weight": 0.3}, {"weight": 0.4}, {"weight": 0.3}], "sellRows": [{"weight": 0.5}, {"weight": 0.3}, {"weight": 0.2}]}, {"name": "종목3", "entry": 72500, "stop": 68000, "buyRows": [{"weight": 0.3}, {"weight": 0.4}, {"weight": 0.3}], "sellRows": [{"weight": 0.5}, {"weight": 0.3}, {"weight": 0.2}]}];
+const CACHE_KEY = 'stock_rr_allinone_v10';
+const EXCEL_POSITIONS = [{"name": "슈프리마", "entry": 72500, "stop": 68000, "buyRows": [{"weight": 0.3}, {"weight": 0.4}, {"weight": 0.3}], "sellRows": [{"weight": 0.5}, {"weight": 0.3}, {"weight": 0.2}]}, {"name": "네오셈", "entry": 12850, "stop": 12350, "buyRows": [{"weight": 0.3}, {"weight": 0.4}, {"weight": 0.3}], "sellRows": [{"weight": 0.5}, {"weight": 0.3}, {"weight": 0.2}]}, {"name": "슈프리마", "entry": 72500, "stop": 68000, "buyRows": [{"weight": 0.3}, {"weight": 0.4}, {"weight": 0.3}], "sellRows": [{"weight": 0.5}, {"weight": 0.3}, {"weight": 0.2}]}];
 const DEFAULT_STATE = {
   settings: { capital: 35000000, riskRate: 0.015, rrTarget: 2, maxPositions: 3, maxWeight: 0.25, feeRate: 0.002 },
   positions: EXCEL_POSITIONS.map((p, idx) => ({
@@ -394,9 +388,8 @@ async function pullFromSheet() {
   } catch (_) { setBadge('불러오기 실패', 'err'); }
 }
 document.getElementById('saveUrlBtn').addEventListener('click', () => { const v = document.getElementById('sheetUrlInput').value.trim(); localStorage.setItem(URL_KEY, v); if (v) pullFromSheet(); else setBadge('URL 삭제됨'); });
-document.getElementById('pullBtn').addEventListener('click', pullFromSheet);
 document.getElementById('exportJsonBtn').addEventListener('click', () => { const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `stock_rr_allinone_${new Date().toISOString().slice(0,10)}.json`; a.click(); });
-loadCache(); document.getElementById('sheetUrlInput').value = getUrl(); renderAll(); if (getUrl()) pullFromSheet();
+loadCache();  renderAll(); if (getUrl()) pullFromSheet();
 </script>
 </body>
 </html>
